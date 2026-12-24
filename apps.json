@@ -1,0 +1,27 @@
+{
+  "apps": [
+    {
+      "androidRequirement": "Android 8.0+",
+      "apkFileNamePattern": "*.apk",
+      "category": "Browser & Tools",
+      "featured": true,
+      "fullDescription": "ProxyBrowser is a lightweight Android browser designed for managing multiple accounts cleanly in one place.\n\nIt includes built-in cookie import, one-tap profile switching, and a custom proxy manager.",
+      "githubRepo": "",
+      "icon": "assets/proxybrowser.svg",
+      "id": "proxybrowser",
+      "name": "ProxyBrowser",
+      "screenshots": [],
+      "shortDescription": "Multi-account browser with cookie import, one-tap profile switching, and custom proxy manager."
+    }
+  ],
+  "site": {
+    "developerBio": "",
+    "developerName": "Miftahul Jannat (Rhythm)",
+    "email": "rjmiftahul2@gmail.com",
+    "githubRepo": "rjmiftahul2-coder/synchron-x",
+    "platformName": "Synchron X",
+    "socialLabel": "",
+    "socialUrl": "",
+    "githubUrl": "https://github.com/rjmiftahul2-coder"
+  }
+}
