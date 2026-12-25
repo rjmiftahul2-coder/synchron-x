@@ -21,6 +21,15 @@
         }
       ],
       "source": "/(.*)"
+    },
+    {
+      "source": "/(apps.json|index.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ]
 }

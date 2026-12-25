@@ -11,7 +11,13 @@
       "id": "proxybrowser",
       "name": "ProxyBrowser",
       "screenshots": [],
-      "shortDescription": "Multi-account browser with cookie import, one-tap profile switching, and custom proxy manager."
+      "shortDescription": "Multi-account browser with cookie import, one-tap profile switching, and custom proxy manager.",
+      "features": [
+        "Multiple accounts in one browser, kept separate by profile",
+        "Built-in cookie import",
+        "One-tap profile switching",
+        "Custom proxy manager"
+      ]
     }
   ],
   "site": {
