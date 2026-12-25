@@ -19,7 +19,7 @@
 html {
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", sans-serif;
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -40,6 +40,7 @@ body {
 
 a { color: inherit; }
 button, input { font: inherit; }
+code, kbd, samp, pre { font-family: inherit; }
 svg { width: 20px; height: 20px; flex: none; }
 code { overflow-wrap: anywhere; }
 
