@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Direct Android APK releases. No login, no ads, no tracking." />
   <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Synchron X — Direct Android APK Releases" />
+  <meta property="og:description" content="Download Android apps built and published directly by Miftahul Jannat (Rhythm). No login, no ads, no tracking." />
+  <meta name="twitter:card" content="summary" />
   <title>Synchron X</title>
   <link rel="icon" href="assets/proxybrowser.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -58,7 +59,7 @@
         <div id="featured-app"></div>
       </div>
 
-      <div>
+      <div id="all-apps-section">
         <div class="section-head">
           <h2>All Apps</h2>
           <span id="apps-count" class="muted-small"></span>
@@ -100,6 +101,7 @@
           </a>
         </div>
         <p id="detail-release-note" class="release-note" hidden></p>
+        <button id="detail-retry" type="button" class="btn btn-secondary btn-small" hidden>Try again</button>
       </div>
 
       <div class="specs-grid">
@@ -135,6 +137,7 @@
       <div class="card">
         <h2 class="section-title">About this app</h2>
         <p id="detail-description" class="body-copy pre-line"></p>
+        <ul id="detail-features" class="feature-list" hidden></ul>
       </div>
 
       <div id="changelog-section" class="card" hidden>
@@ -155,7 +158,7 @@
           <span class="step-number" aria-hidden="true">1</span>
           <div>
             <h2>Download the APK file</h2>
-            <p>Tap the <strong>Download APK</strong> button on any app page. Wait until your browser finishes downloading the <code>.apk</code> file.</p>
+            <p>Tap the <strong>Download APK</strong> button on any app page (if it says <strong>Get it on GitHub</strong>, download the .apk from the releases page that opens). Wait until your browser finishes downloading the <code>.apk</code> file.</p>
           </div>
         </article>
         <article class="card step">
@@ -181,6 +184,11 @@
         </article>
       </div>
 
+      <div class="install-cta">
+        <a class="btn btn-primary" href="#/app/proxybrowser">Get ProxyBrowser</a>
+        <a class="btn btn-secondary" href="#/">Browse all apps</a>
+      </div>
+
       <div class="card tips">
         <h2>Helpful Tips</h2>
         <div>
@@ -197,9 +205,7 @@
     <!-- Screen 4: About -->
     <section id="view-about" class="view narrow" hidden aria-labelledby="about-name">
       <div class="card profile">
-        <div class="profile-avatar" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-        </div>
+        <div class="profile-avatar" aria-hidden="true"><span class="profile-monogram">MJ</span></div>
         <div>
           <p class="eyebrow-plain">Independent Developer</p>
           <h1 id="about-name">Miftahul Jannat (Rhythm)</h1>
@@ -211,8 +217,8 @@
         <div class="section-head"><h2>Principles</h2></div>
         <div class="principles">
           <div class="card principle"><p class="principle-title">No Ads</p><p class="muted-small">Clean apps focused on doing one job well.</p></div>
-          <div class="card principle"><p class="principle-title">Lightweight</p><p class="muted-small">Small APK sizes with minimal permissions.</p></div>
-          <div class="card principle"><p class="principle-title">Direct Downloads</p><p class="muted-small">Grab the latest APK directly with zero middlemen.</p></div>
+          <div class="card principle"><p class="principle-title">Lightweight</p><p class="muted-small">Focused apps with minimal permissions.</p></div>
+          <div class="card principle"><p class="principle-title">Direct Downloads</p><p class="muted-small">APKs come straight from GitHub Releases — no app-store middleman.</p></div>
         </div>
       </div>
 
