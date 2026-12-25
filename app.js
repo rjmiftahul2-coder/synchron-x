@@ -49,9 +49,21 @@ function globToRegExp(pattern) {
 function pickAsset(release, pattern) {
   const assets = Array.isArray(release && release.assets) ? release.assets : [];
   const matcher = globToRegExp(pattern);
-  const matches = assets
-    .filter((asset) => asset && typeof asset.name === "string" && matcher.test(asset.name))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const matches = assets.filter(
+    (asset) => asset && typeof asset.name === "string" && matcher.test(asset.name)
+  );
+  const rank = (name) => {
+    const n = name.toLowerCase();
+    if (n.includes("universal")) return 0;
+    if (/(split|config\.|dpi|arm64|armeabi|x86)/.test(n)) return 2;
+    return 1;
+  };
+  matches.sort(
+    (a, b) =>
+      rank(a.name) - rank(b.name) ||
+      a.name.length - b.name.length ||
+      a.name.localeCompare(b.name)
+  );
   return matches[0] || null;
 }
 
@@ -59,7 +71,7 @@ function summarizeReleases(releases, pattern) {
   const published = (Array.isArray(releases) ? releases : [])
     .filter((release) => release && !release.draft && !release.prerelease)
     .map((release) => ({ release, asset: pickAsset(release, pattern) }))
-    .filter((entry) => entry.asset)
+    .filter((entry) => entry.asset && safeGithubUrl(entry.asset.browser_download_url))
     .sort((a, b) => String(b.release.published_at || "").localeCompare(String(a.release.published_at || "")));
 
   if (published.length === 0) return null;
@@ -82,9 +94,30 @@ function summarizeReleases(releases, pattern) {
     changelog: published.slice(0, MAX_CHANGELOG_ENTRIES).map((entry) => ({
       version: String(entry.release.tag_name || entry.release.name || ""),
       publishedAt: entry.release.published_at || "",
-      body: typeof entry.release.body === "string" ? entry.release.body.trim() : "",
+      body: cleanReleaseNotes(entry.release.body),
     })),
   };
+}
+
+function cleanReleaseNotes(body) {
+  if (typeof body !== "string") return "";
+  const cleaned = body
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^#{1,6}\s+/, "")
+        .replace(/^\s*[-*+]\s+/, "• ")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/__([^_]+)__/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .trimEnd()
+    )
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return cleaned.length > 3000 ? cleaned.slice(0, 3000).trimEnd() + "\n…" : cleaned;
 }
 
 function parseSha256(digest) {
@@ -158,7 +191,11 @@ async function fetchAllReleases(repo) {
     const response = await fetch(url, {
       headers: { Accept: "application/vnd.github+json" },
     });
-    if (!response.ok) throw new Error("GitHub API returned " + response.status);
+    if (!response.ok) {
+      const error = new Error("GitHub API returned " + response.status);
+      error.status = response.status;
+      throw error;
+    }
     const batch = await response.json();
     if (!Array.isArray(batch)) throw new Error("Unexpected GitHub API response");
     releases.push(...batch);
@@ -190,8 +227,11 @@ function getReleaseInfo(app) {
       const summary = summarizeReleases(releases, pattern);
       return summary ? { status: "ok", repo, summary } : { status: "empty", repo };
     })
-    .catch(() => {
+    .catch((error) => {
       releaseCache.delete(key); // let the next visit retry
+      // 404 = the repo does not exist (yet). Linking to its releases page
+      // would send visitors to a GitHub 404, so report it separately.
+      if (error && error.status === 404) return { status: "notfound", repo };
       return { status: "error", repo };
     });
 
@@ -268,6 +308,7 @@ function showToast(title, subtitle) {
 function applyDownloadState(anchor, labelNode, app, info) {
   anchor.removeAttribute("aria-disabled");
   anchor.removeAttribute("download");
+  anchor.removeAttribute("target");
 
   if (info.status === "ok" && info.summary.downloadUrl) {
     anchor.href = info.summary.downloadUrl;
@@ -278,7 +319,7 @@ function applyDownloadState(anchor, labelNode, app, info) {
     return "";
   }
 
-  if (info.status === "unconfigured") {
+  if (info.status === "unconfigured" || info.status === "notfound") {
     anchor.href = "#/about";
     labelNode.textContent = "Download APK";
     anchor.setAttribute("aria-disabled", "true");
@@ -286,7 +327,9 @@ function applyDownloadState(anchor, labelNode, app, info) {
       event.preventDefault();
       showToast("Downloads are not set up yet", "Add your GitHub repo in apps.json.");
     };
-    return "Downloads are not set up yet — add your GitHub repo in apps.json (see README).";
+    return info.status === "notfound"
+      ? "Downloads are not live yet — the GitHub repo " + info.repo + " does not exist yet. Create it (public) and publish a release with the APK attached."
+      : "Downloads are not set up yet — add your GitHub repo in apps.json (see README).";
   }
 
   // API failed, or no published APK release yet: send people to GitHub.
@@ -323,14 +366,14 @@ function applySite() {
   links.textContent = "";
   const email = String(state.site.email || "").trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    const a = el("a", "btn btn-primary", "Email Me");
+    const a = el("a", "btn btn-primary", email);
     a.href = "mailto:" + email;
     links.appendChild(a);
   }
   const repo = normalizeRepo(state.site.githubRepo);
-  const githubUrl = repo
-    ? "https://github.com/" + repo
-    : safeGithubUrl(state.site.githubUrl);
+  const githubUrl =
+    safeGithubUrl(state.site.githubUrl) ||
+    (repo ? "https://github.com/" + repo : "");
   if (githubUrl) {
     const a = el("a", "btn btn-secondary", "GitHub");
     a.href = githubUrl;
@@ -358,6 +401,8 @@ function downloadButton(app, primary) {
   const label = el("span", "", "Download APK");
   anchor.appendChild(label);
   anchor.href = releasesPageUrl(appRepo(app)) || "#/about";
+  anchor.setAttribute("aria-disabled", "true");
+  anchor.onclick = (event) => event.preventDefault();
   getReleaseInfo(app).then((info) => {
     if (anchor.isConnected) applyDownloadState(anchor, label, app, info);
   });
@@ -370,8 +415,12 @@ function versionPill(app) {
     if (!pill.isConnected) return;
     if (info.status === "ok" && info.summary.version) {
       pill.textContent = info.summary.version;
+    } else if (info.status === "empty") {
+      pill.textContent = "No release yet";
+    } else if (info.status === "error") {
+      pill.textContent = "Release info unavailable";
     } else {
-      pill.remove();
+      pill.textContent = "Coming soon";
     }
   });
   return pill;
@@ -415,10 +464,17 @@ function renderFeatured(app) {
 function renderApps(list, searching) {
   const grid = document.getElementById("apps-grid");
   const noResults = document.getElementById("no-results");
+  const featured = searching ? null : state.apps.find((app) => app.featured) || state.apps[0];
+  // The featured app already has its own spotlight card; listing it again
+  // under All Apps just duplicates it (very visible with a single app).
+  const gridList = featured ? list.filter((app) => app.id !== featured.id) : list;
   document.getElementById("apps-count").textContent =
-    list.length + (list.length === 1 ? " app" : " apps");
+    gridList.length + (gridList.length === 1 ? " app" : " apps");
+  document.getElementById("all-apps-section").hidden =
+    !searching && gridList.length === 0;
 
-  renderFeatured(searching ? null : state.apps.find((app) => app.featured) || state.apps[0]);
+  renderFeatured(featured);
+  list = gridList;
 
   grid.textContent = "";
   noResults.hidden = list.length !== 0;
@@ -480,6 +536,12 @@ function renderDetail(app) {
   document.getElementById("detail-developer").textContent = developerName();
   document.getElementById("detail-description").textContent =
     app.fullDescription || app.shortDescription || "";
+  const featureList = document.getElementById("detail-features");
+  featureList.textContent = "";
+  (app.features || []).forEach((feature) => {
+    featureList.appendChild(el("li", "", feature));
+  });
+  featureList.hidden = !(app.features && app.features.length);
   document.getElementById("detail-android").textContent = app.androidRequirement || "—";
   document.getElementById("detail-version").textContent = "—";
   document.getElementById("detail-size").textContent = "—";
@@ -506,6 +568,14 @@ function renderDetail(app) {
   const label = document.getElementById("detail-download-label");
   label.textContent = "Download APK";
   anchor.href = releasesPageUrl(appRepo(app)) || "#/about";
+  anchor.setAttribute("aria-disabled", "true");
+  anchor.onclick = (event) => event.preventDefault();
+  const retry = document.getElementById("detail-retry");
+  retry.hidden = true;
+  retry.onclick = () => {
+    releaseCache.delete(appRepo(app) + "|" + (app.apkFileNamePattern || "*.apk"));
+    renderDetail(app);
+  };
 
   getReleaseInfo(app).then((info) => {
     if (token !== state.detailRequestToken || state.currentDetailId !== app.id) return;
@@ -515,6 +585,7 @@ function renderDetail(app) {
       note.textContent = message;
       note.hidden = false;
     }
+    document.getElementById("detail-retry").hidden = info.status !== "error";
     if (info.status !== "ok") return; // count + changelog stay hidden on failure
 
     const summary = info.summary;
@@ -640,6 +711,7 @@ function sanitizeApp(raw) {
     apkFileNamePattern: String(raw.apkFileNamePattern || "*.apk"),
     androidRequirement: String(raw.androidRequirement || ""),
     featured: Boolean(raw.featured),
+    features: Array.isArray(raw.features) ? raw.features.map(String).filter(Boolean) : [],
   };
 }
 
@@ -689,6 +761,7 @@ if (typeof module !== "undefined" && module.exports) {
     pickAsset,
     summarizeReleases,
     parseSha256,
+    cleanReleaseNotes,
     safeGithubUrl,
     safeImageSrc,
     formatBytes,
