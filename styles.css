@@ -19,10 +19,7 @@
 html {
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter", sans-serif;
-  font-size: 16px;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
 }
@@ -40,7 +37,6 @@ body {
 
 a { color: inherit; }
 button, input { font: inherit; }
-code, kbd, samp, pre { font-family: inherit; }
 svg { width: 20px; height: 20px; flex: none; }
 code { overflow-wrap: anywhere; }
 
@@ -554,3 +550,10 @@ p { margin: 0; }
 @media (min-width: 1024px) {
   .apps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Bugfix pass */
+.site-footer { margin-top: auto; }
+.feature-list { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 8px; color: #cbd5e1; line-height: 1.6; }
+.feature-list[hidden] { display: none; }
+.install-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.profile-monogram { font-family: Georgia, "Times New Roman", serif; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em; }
