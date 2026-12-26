@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="color-scheme" content="dark" />
+  <title>Synchron X — Admin</title>
+  <link rel="icon" href="assets/proxybrowser.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./">Synchron X <span>Admin</span></a>
+      <div class="topbar-actions">
+        <span id="conn-status" class="badge">Not connected</span>
+        <button id="logout-btn" type="button" class="btn btn-ghost" hidden>Disconnect</button>
+        <a class="btn btn-ghost" href="./">View site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <p class="lead">Add an app listing, publish it to the website, create a GitHub Release and upload the APK — all from here. Visitors then tap <strong>Download APK</strong> and the file downloads directly, no hassle.</p>
+
+    <!-- 1. Connect -->
+    <section class="card" id="connect-card">
+      <h2><span class="step">1</span> Connect GitHub</h2>
+      <p class="muted">Paste a GitHub <strong>fine-grained personal access token</strong> that can write to this repository. The token stays in your browser only — it is sent only to <code>api.github.com</code>, never to this website's server (there is none).</p>
+      <div class="grid grid-3">
+        <label>Owner<input id="cfg-owner" value="rjmiftahul2-coder" autocomplete="off" /></label>
+        <label>Website repository<input id="cfg-repo" value="synchron-x" autocomplete="off" /></label>
+        <label>Branch<input id="cfg-branch" value="main" autocomplete="off" /></label>
+      </div>
+      <label class="block">GitHub token
+        <input id="cfg-token" type="password" placeholder="github_pat_…" autocomplete="off" />
+      </label>
+      <label class="check"><input id="cfg-remember" type="checkbox" /> Remember token on this device (localStorage). Leave off on shared computers.</label>
+      <div class="row">
+        <button id="connect-btn" type="button" class="btn btn-primary">Connect &amp; load apps</button>
+        <a class="btn btn-ghost" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create a token on GitHub ↗</a>
+      </div>
+      <details class="help">
+        <summary>How to create the token (one time, 1 minute)</summary>
+        <ol>
+          <li>Open the link above → <strong>Generate new token</strong>.</li>
+          <li><strong>Repository access:</strong> “Only select repositories” → choose <code>synchron-x</code> (plus any other repo you will publish releases to).</li>
+          <li><strong>Permissions → Repository permissions:</strong> set <strong>Contents</strong> to <strong>Read and write</strong>. Metadata read is added automatically. Nothing else is needed.</li>
+          <li>Generate, copy the token, paste it here.</li>
+        </ol>
+      </details>
+    </section>
+
+    <div id="workspace" hidden>
+      <!-- 2. Apps -->
+      <section class="card">
+        <h2><span class="step">2</span> App listing</h2>
+        <div class="apps-layout">
+          <div>
+            <div id="app-list" class="app-list"></div>
+            <button id="add-app-btn" type="button" class="btn btn-secondary block-btn">＋ Add new app</button>
+          </div>
+          <form id="app-form" class="app-form" autocomplete="off">
+            <div class="grid grid-2">
+              <label>App name *<input id="f-name" required placeholder="ProxyBrowser" /></label>
+              <label>App ID (URL slug) *<input id="f-id" required pattern="[A-Za-z0-9_-]+" placeholder="proxybrowser" /></label>
+              <label>Category<input id="f-category" placeholder="Browser &amp; Tools" /></label>
+              <label>Android requirement<input id="f-android" placeholder="Android 8.0+" /></label>
+            </div>
+            <label class="block">Short description (card)<input id="f-short" placeholder="One line people see on the home page" /></label>
+            <label class="block">Full description<textarea id="f-full" rows="4" placeholder="What the app does…"></textarea></label>
+            <label class="block">Features (one per line)<textarea id="f-features" rows="4" placeholder="Multiple accounts&#10;Cookie import"></textarea></label>
+            <div class="grid grid-2">
+              <label>Icon path or URL<input id="f-icon" placeholder="assets/myapp.svg" /></label>
+              <label>Upload icon<input id="f-icon-file" type="file" accept="image/*,.svg" /></label>
+            </div>
+            <label class="block">Screenshot URLs (one per line)<textarea id="f-screenshots" rows="2"></textarea></label>
+            <label class="block">Upload screenshots<input id="f-shot-files" type="file" accept="image/*" multiple /></label>
+            <div class="grid grid-2">
+              <label>Release repository (blank = website repo)<input id="f-repo" placeholder="rjmiftahul2-coder/myapp" /></label>
+              <label>APK file pattern<input id="f-pattern" value="*.apk" /></label>
+            </div>
+            <label class="check"><input id="f-featured" type="checkbox" /> Featured app (big card on home page)</label>
+            <div class="row">
+              <button id="save-app-btn" type="submit" class="btn btn-secondary">Save to list</button>
+              <button id="duplicate-app-btn" type="button" class="btn btn-ghost">Duplicate</button>
+              <button id="delete-app-btn" type="button" class="btn btn-danger">Remove listing</button>
+            </div>
+            <p class="muted small">“Save to list” only edits this page. Press <strong>Publish listing</strong> below to put it on the live website.</p>
+          </form>
+        </div>
+        <div class="row publish-row">
+          <button id="publish-btn" type="button" class="btn btn-primary">Publish listing to website</button>
+          <span class="muted small">Commits <code>apps.json</code> to GitHub; Vercel redeploys automatically.</span>
+        </div>
+      </section>
+
+      <!-- 3. Release -->
+      <section class="card">
+        <h2><span class="step">3</span> GitHub Release + APK upload</h2>
+        <div class="grid grid-2">
+          <label>App<select id="r-app"></select></label>
+          <label>Version tag *<input id="r-tag" placeholder="v1.0.0" /></label>
+          <label>Release title<input id="r-title" placeholder="ProxyBrowser v1.0.0" /></label>
+          <label>APK file *<input id="r-apk" type="file" accept=".apk,application/vnd.android.package-archive" /></label>
+        </div>
+        <label class="block">Changelog / release notes<textarea id="r-notes" rows="4" placeholder="What is new in this version…"></textarea></label>
+        <label class="check"><input id="r-prerelease" type="checkbox" /> Pre-release (website download button will skip it and use the latest full release)</label>
+        <div class="progress" id="upload-progress" hidden><div id="upload-bar"></div></div>
+        <p id="upload-label" class="muted small" hidden></p>
+        <div class="row">
+          <button id="release-btn" type="button" class="btn btn-secondary">Create release &amp; upload APK</button>
+          <button id="one-click-btn" type="button" class="btn btn-primary btn-big">🚀 Publish listing + release + APK</button>
+        </div>
+        <p class="muted small">If a release with the same tag already exists, it is reused and an APK with the same file name is replaced. The website’s Download button always points at the newest full release’s APK, so visitors download in one tap.</p>
+        <p id="release-result" class="result" hidden></p>
+      </section>
+    </div>
+
+    <section class="card log-card">
+      <h2>Activity</h2>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
+  <script src="admin.js" defer></script>
+</body>
+</html>
