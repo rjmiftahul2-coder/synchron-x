@@ -726,7 +726,7 @@ async function init() {
   window.addEventListener("hashchange", route);
 
   try {
-    const response = await fetch("apps.json");
+    const response = await fetch("apps.json", { cache: "no-store" });
     if (!response.ok) throw new Error("apps.json returned " + response.status);
     const data = await response.json();
     state.site = data && typeof data.site === "object" && data.site ? data.site : {};

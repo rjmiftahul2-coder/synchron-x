@@ -23,7 +23,7 @@
       "source": "/(.*)"
     },
     {
-      "source": "/(apps.json|index.html)",
+      "source": "/(apps.json|index.html|admin.html|admin.js|admin.css|app.js|styles.css)",
       "headers": [
         {
           "key": "Cache-Control",

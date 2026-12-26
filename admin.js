@@ -71,6 +71,10 @@ async function connect() {
   state.token = $("cfg-token").value.trim();
   if (!state.token) throw new Error("Paste your GitHub token first.");
   const me = await gh("/user");
+  const repoInfo = await gh("/repos/" + SITE_REPO);
+  if (!repoInfo.permissions || !repoInfo.permissions.push) {
+    throw new Error("This token cannot write to " + SITE_REPO + ". Create a token with Contents: Read and write for this repository, then login again.");
+  }
   localStorage.setItem("sx-admin-token", state.token);
   await loadApps();
   $("connect-card").hidden = true;
@@ -187,6 +191,10 @@ async function deleteApp(index) {
   status("Deleting “" + name + "” from the website…");
   try {
     await saveAppsToGitHub("Remove " + name + " listing via Synchron X Admin");
+    await loadApps(); // confirm from GitHub that it is really gone
+    if (state.apps.some((a) => a.id === app.id)) {
+      throw new Error("Delete did not save on GitHub. Check the token has Contents: Read and write.");
+    }
   } catch (e) {
     await loadApps(); // restore the real list if the delete did not go through
     throw e;
